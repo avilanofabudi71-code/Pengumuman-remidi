@@ -1,6 +1,24 @@
 import { KKM_MINIMUM, REMEDIAL_SCHEDULE, REMEDIAL_STUDENTS, SUBJECT_NAME } from '../data/remedialData';
+import { SMPN4_LOGO_PATH } from '../components/Smpn4Logo';
 
-export function downloadStandaloneHtml() {
+async function loadLogoDataUrl(): Promise<string> {
+  try {
+    const res = await fetch(SMPN4_LOGO_PATH);
+    if (!res.ok) return SMPN4_LOGO_PATH;
+    const blob = await res.blob();
+    return await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : SMPN4_LOGO_PATH);
+      reader.onerror = () => resolve(SMPN4_LOGO_PATH);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return SMPN4_LOGO_PATH;
+  }
+}
+
+export async function downloadStandaloneHtml() {
+  const logoSrc = await loadLogoDataUrl();
   const dataJson = JSON.stringify(REMEDIAL_STUDENTS);
   const htmlContent = `<!doctype html>
 <html lang="id">
@@ -186,16 +204,7 @@ export function downloadStandaloneHtml() {
   <header class="header">
     <div class="header-inner">
       <div class="brand">
-        <svg width="46" height="50" viewBox="0 0 120 132" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo SMPN 4 Jember">
-          <path d="M60 6L110 20V64C110 95.5 88.5 117.5 60 126C31.5 117.5 10 95.5 10 64V20L60 6Z" fill="#143A6E" stroke="#D4A017" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M23 28.5C35 24 85 24 97 28.5V42.5C85 38.5 35 38.5 23 42.5V28.5Z" fill="#FFFFFF"/>
-          <text x="60" y="37" text-anchor="middle" fill="#143A6E" font-size="11.5" font-weight="800" font-family="sans-serif">SMPN 4</text>
-          <path d="M60 44L62.6 50.8L69.8 51.1L64.1 55.6L66.1 62.6L60 58.6L53.9 62.6L55.9 55.6L50.2 51.1L57.4 50.8L60 44Z" fill="#FACC15"/>
-          <rect x="57.5" y="70" width="5" height="16" rx="1.5" fill="#FACC15"/>
-          <path d="M32 76C42 74 52 76.5 60 82C68 76.5 78 74 88 76V93C78 91 68 93.5 60 99C52 93.5 42 91 32 93V76Z" fill="#FFFFFF"/>
-          <path d="M29 101H91L85 112.5C77 115.5 68 117 60 117C52 117 43 115.5 35 112.5L29 101Z" fill="#D4A017"/>
-          <text x="60" y="112.2" text-anchor="middle" fill="#0F294D" font-size="10.2" font-weight="800" font-family="sans-serif">JEMBER</text>
-        </svg>
+        <img src="${logoSrc}" alt="Logo SMP Negeri 4 Jember" width="46" height="54" style="object-fit:contain;flex-shrink:0;" />
         <div>
           <h1>SMPN 4 JEMBER — Cek Status Remedial</h1>
           <p>Mata Pelajaran ${SUBJECT_NAME} · Kriteria: Nilai &lt; ${KKM_MINIMUM} wajib remedial pada hari ${REMEDIAL_SCHEDULE}</p>
