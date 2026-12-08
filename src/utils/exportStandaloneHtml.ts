@@ -211,8 +211,7 @@ export function downloadStandaloneHtml() {
         <div class="class-tabs" id="classTabs"></div>
 
         <label class="label" for="studentName">2. Masukkan Nama Lengkap Siswa</label>
-        <input id="studentName" type="text" placeholder="Contoh: Agha Dafinah Pratama Novianto" autocomplete="off" />
-        <div id="suggestions" class="suggestions"></div>
+        <input id="studentName" type="text" placeholder="Ketik nama lengkap sesuai rapor..." autocomplete="off" />
 
         <button id="checkBtn" class="btn-primary" type="button">Cek Status Remedial</button>
       </section>
@@ -220,33 +219,10 @@ export function downloadStandaloneHtml() {
       <section class="card" id="resultPanel">
         <h2 style="margin:0 0 8px;font-size:18px;">Hasil Pengecekan Status</h2>
         <p style="margin:0;color:var(--muted);font-size:14px;">
-          Pilih kelas dan ketik nama siswa pada formulir di samping untuk melihat status <strong>Remedial</strong> atau <strong>Tidak Remidi</strong>.
+          Pilih kelas dan ketik nama lengkap siswa pada formulir di samping untuk melihat status <strong>Remedial</strong> atau <strong>Tidak Remidi</strong>.
         </p>
       </section>
     </div>
-
-    <section class="card" style="margin-top:24px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-        <div>
-          <h2 id="tableTitle" style="margin:0;font-size:18px;">Daftar Murid Remedial — Kelas 8A</h2>
-          <p style="margin:2px 0 0;font-size:13px;color:var(--muted);">Klik baris siswa untuk langsung menampilkan detail statusnya.</p>
-        </div>
-        <div id="tableCount" style="font-weight:700;color:var(--navy);font-size:14px;"></div>
-      </div>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:56px;">No.</th>
-              <th>Nama Murid</th>
-              <th style="width:120px;text-align:right;">Nilai Rapor</th>
-              <th style="width:120px;">Status</th>
-            </tr>
-          </thead>
-          <tbody id="tableBody"></tbody>
-        </table>
-      </div>
-    </section>
   </main>
 
   <script>
@@ -269,33 +245,8 @@ export function downloadStandaloneHtml() {
         btn.onclick = () => {
           selectedClass = cls;
           renderClassTabs();
-          renderTable();
-          updateSuggestions();
         };
         container.appendChild(btn);
-      });
-    }
-
-    function renderTable() {
-      const rows = DATA.filter((d) => d.kelas === selectedClass);
-      document.getElementById('tableTitle').textContent = 'Daftar Murid Remedial Bahasa Inggris — Kelas ' + selectedClass;
-      document.getElementById('tableCount').textContent = 'Jumlah murid remedial: ' + rows.length;
-      const tbody = document.getElementById('tableBody');
-      tbody.innerHTML = '';
-      rows.forEach((row) => {
-        const tr = document.createElement('tr');
-        tr.style.cursor = 'pointer';
-        tr.onclick = () => {
-          document.getElementById('studentName').value = row.nama;
-          showRemedial(row);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        };
-        tr.innerHTML =
-          '<td class="num">' + row.no + '</td>' +
-          '<td>' + row.nama + '</td>' +
-          '<td class="num">' + fmt(row.nilaiRapor) + '</td>' +
-          '<td style="color:#B91C1C;font-weight:700;">Remedial</td>';
-        tbody.appendChild(tr);
       });
     }
 
@@ -340,7 +291,7 @@ export function downloadStandaloneHtml() {
 
     function checkStatus(forceDirect) {
       const raw = document.getElementById('studentName').value.trim();
-      if (raw.length < 2) return;
+      if (raw.length < 3) return;
       const q = norm(raw);
       const classRows = DATA.filter((d) => d.kelas === selectedClass);
       const exact = classRows.find((d) => norm(d.nama) === q);
@@ -360,11 +311,11 @@ export function downloadStandaloneHtml() {
             '<div id="candList" style="margin-top:12px;"></div>' +
             '<button id="forceBtn" type="button" style="margin-top:12px;background:transparent;border:0;color:var(--navy);font-weight:600;cursor:pointer;text-decoration:underline;">Bukan nama di atas, tampilkan sebagai Tidak Remidi</button>';
           const list = document.getElementById('candList');
-          matches.slice(0, 6).forEach((m) => {
+          matches.slice(0, 3).forEach((m) => {
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'candidate-btn';
-            b.textContent = m.nama + ' (Nilai: ' + fmt(m.nilaiRapor) + ')';
+            b.textContent = m.nama;
             b.onclick = () => {
               document.getElementById('studentName').value = m.nama;
               showRemedial(m);
@@ -378,35 +329,10 @@ export function downloadStandaloneHtml() {
       showNotRemedial(raw, selectedClass);
     }
 
-    function updateSuggestions() {
-      const box = document.getElementById('suggestions');
-      const raw = document.getElementById('studentName').value.trim();
-      if (raw.length < 2) { box.style.display = 'none'; return; }
-      const q = norm(raw);
-      const hits = DATA.filter((d) => d.kelas === selectedClass && norm(d.nama).includes(q)).slice(0, 6);
-      if (hits.length === 0) { box.style.display = 'none'; return; }
-      box.innerHTML = '';
-      hits.forEach((h) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'suggestion-item';
-        b.innerHTML = '<span>' + h.nama + '</span><span style="color:#64748B;font-size:12px;">Kelas ' + h.kelas + '</span>';
-        b.onclick = () => {
-          document.getElementById('studentName').value = h.nama;
-          box.style.display = 'none';
-          showRemedial(h);
-        };
-        box.appendChild(b);
-      });
-      box.style.display = 'block';
-    }
-
-    document.getElementById('studentName').addEventListener('input', updateSuggestions);
     document.getElementById('studentName').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkStatus(false); });
     document.getElementById('checkBtn').addEventListener('click', () => checkStatus(false));
 
     renderClassTabs();
-    renderTable();
   </script>
 </body>
 </html>`;
